@@ -1,232 +1,247 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TikTok в цифрах: сделай свой ролик</title>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;800&display=swap" rel="stylesheet">
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TikTok в цифрах</title>
+<link rel="icon" href="data:,">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/files/inter-cyrillic-700-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/files/inter-latin-700-normal.woff2">
 <style>
-html,body{margin:0;height:100%;background:#05030f;overflow:hidden;font-family:sans-serif}
-#v{display:block;margin:auto;height:100%;max-width:100%;object-fit:contain}
-#ui{position:fixed;left:0;right:0;bottom:12px;display:flex;gap:8px;justify-content:center}
-button{padding:12px 18px;border:0;border-radius:30px;background:#ffffffdd;color:#140a3a;font-weight:700}
-.clean #ui{display:none}
-#load{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;background:linear-gradient(160deg,#0a0524,#2a1280,#05030f)}
-#load[hidden],#ui[hidden]{display:none}#load label,#load p{max-width:420px}
-input,select{font-size:15px;max-width:100%}
-</style><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.5/build/mp4-muxer.js"></script></head><body>
-<canvas id="v" width="1080" height="1920"></canvas>
-<div id="load">
-<h1>Твой TikTok в цифрах</h1>
-<p>В TikTok: Настройки → Аккаунт → Скачать свои данные → формат JSON. Загрузи сюда ZIP или JSON.</p>
-<input type="file" id="file" accept=".zip,.json">
-<label>Время: <select id="tz"><option value="">моего устройства</option><option value="3">UTC+3 (Москва)</option></select></label>
-<label><input type="checkbox" id="showQ"> показать мой самый частый поиск (проверь, что он не личный)</label>
-<p id="msg">Файл обрабатывается только в твоём браузере и никуда не отправляется.</p>
-</div>
-<div id="ui" hidden><button id="play">Сначала</button><button id="hide">Чистый экран</button><button id="rec">Скачать MP4</button></div>
-<script>
-// Можно вписать своё (в выгрузке этого нет). Пустая строка = не показывать.
-const FAV_AUTHOR = '';   // например '@nickname'
-const FAV_HASHTAG = '';  // например '#roblox'
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/files/inter-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0400-04FF}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/files/inter-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/files/inter-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0400-04FF}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/files/inter-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF}
+@font-face{font-family:InterFallback;src:local("Roboto");size-adjust:107%;ascent-override:90%;descent-override:22%}
 
-let HOURS, S, TOTAL;
-function find(o,k){if(!o||typeof o!=='object')return;if(k in o)return o[k];for(const v of Object.values(o)){const r=find(v,k);if(r!==undefined)return r}}
-function list(o){if(Array.isArray(o))return o;if(o&&typeof o==='object')for(const v of Object.values(o)){const r=list(v);if(r)return r}}
-const get=(d,...ks)=>{for(const k of ks){const l=list(find(d,k));if(l)return l}return []};
-const val=(o,...ks)=>{for(const k of ks)if(o[k]!==undefined)return o[k]};
-const most=a=>{const m=new Map();a.forEach(v=>m.set(v,(m.get(v)||0)+1));return [...m].sort((p,q)=>q[1]-p[1])[0]};
+:root{--bg:#08051a;--card:#17103a;--fg:#f4f2ff;--mute:#a9a2d6;--acc:#8f7bff;--gap:12px;--row:44px;color-scheme:dark}
 
-function stats(d,tz,showQ){
- const parse=r=>{const v=val(r,'Date','date');return v?Date.parse(v.replace(' UTC','').replace(' ','T')+'Z'):NaN};
- const W=get(d,'Watch History','Video Browsing History').map(parse).filter(n=>!isNaN(n)).sort((a,b)=>a-b);
- if(!W.length)throw Error('Не нашёл историю просмотров. Нужна выгрузка в формате JSON.');
- const local=ms=>{const off=tz===''?-new Date(ms).getTimezoneOffset()/60:+tz;return new Date(ms+off*36e5)};
- const hours=Array(24).fill(0),days=[],wd=[];let sec=0,five=new Set();
- W.forEach((ms,i)=>{const t=local(ms),day=t.toISOString().slice(0,10),h=t.getUTCHours();
-  hours[h]++;days.push(day);wd.push(t.getUTCDay());if(h===5)five.add(day);
-  if(i&&ms-W[i-1]<=3e5)sec+=(ms-W[i-1])/1000});
- const com=get(d,'CommentsList','Comments').map(c=>String(val(c,'comment','Comment')||''));
- const emoji=most(com.join(' ').match(/\p{Extended_Pictographic}/gu)||[]);
- const q=most(get(d,'Searches','SearchList','Search History').map(r=>String(val(r,'SearchTerm','searchTerm')||'').toLowerCase().trim()).filter(v=>v.length>2));
- const chats=find(d,'ChatHistory')||{};
- const posts=get(d,'Posts').map(p=>+val(p,'Likes','likes')||0);
- const best=most(days), nice=iso=>new Date(iso).toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'});
- return {hours,n:W.length,perDay:Math.round(W.length/new Set(days).size),h:Math.round(sec/3600),
-  peak:hours.indexOf(Math.max(...hours)),night:hours.slice(0,5).reduce((a,b)=>a+b),five:five.size,
-  last:local(W[W.length-1]).toISOString(),nice,best,weekday:['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][most(wd)[0]],
-  got:+find(d,'likesReceived')||0,viral:Math.max(0,...posts),
-  liked:get(d,'Like List','ItemFavoriteList').length,reposts:get(d,'Reposts','RepostList').length,
-  dm:Object.values(chats).reduce((a,c)=>a+(c.length||0),0),com:com.length,emoji,q:showQ?q:null};
-}
-const out=document.getElementById('v'), x=out.getContext('2d');
-const g=document.createElement('canvas'); g.width=540; g.height=960;
-const gl=g.getContext('webgl',{preserveDrawingBuffer:true});
-let U={};
-if(gl){
- const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
- const p=gl.createProgram();
- gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));
- gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision highp float;
-uniform float t,a,b,m;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-float fb(vec2 p){return n(p)*.6+n(p*2.03+7.)*.28+n(p*4.1+3.)*.12;}
-float height(vec2 p){
- vec2 q=vec2(fb(p+t*.07),fb(p+5.2-t*.05));
- vec2 r=vec2(fb(p+2.6*q+vec2(1.7,9.2)+t*.08),fb(p+2.6*q+vec2(8.3,2.8)-t*.06));
- return fb(p+2.2*r);}
-vec3 theme(float id,float v,float spec,float fr){
- vec3 ir=.5+.5*cos(6.283*(fr+vec3(0,.33,.67)));
- if(id<.5){ /* фиолетовый хром */
-  vec3 c=mix(vec3(.04,.01,.16),vec3(.27,.12,.75),smoothstep(.2,.8,v));
-  return c+spec*vec3(.55,.75,1.)+pow(spec,3.)*.6+ir.b*.08;}
- if(id<1.5){ /* жемчужное серебро */
-  vec3 c=mix(vec3(.63,.62,.69),vec3(.97,.95,.96),smoothstep(.15,.75,v));
-  return mix(c,ir,.22*smoothstep(.45,.9,v))+spec*.35;}
- vec3 c=mix(vec3(.05,.04,.11),vec3(.66,.7,.82),smoothstep(.3,.68,v)); /* голограмма */
- return mix(c,ir,.55*smoothstep(.38,.75,v))+spec*.7;}
-void main(){
- vec2 uv=gl_FragCoord.xy/540.;
- vec2 p=mat2(.8,-.6,.6,.8)*uv*vec2(1.1,2.1);
- float v=height(p), e=.012;
- vec3 nr=normalize(vec3(v-height(p+vec2(e,0)),v-height(p+vec2(0,e)),e*.55));
- float spec=pow(max(dot(nr,normalize(vec3(-.5,.6,.62))),0.),14.);
- spec+=.5*pow(abs(sin(v*34.+nr.x*3.)),24.);
- float fr=v*2.2+nr.x*.5+nr.y*.3+t*.04;
- gl_FragColor=vec4(mix(theme(a,v,spec,fr),theme(b,v,spec,fr),m),1);}`));
- gl.linkProgram(p); gl.useProgram(p);
- gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
- gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
- for(const k of ['t','a','b','m'])U[k]=gl.getUniformLocation(p,k);
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.45 Inter,InterFallback,sans-serif}
+main{max-width:560px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.hero{min-height:60dvh;display:grid;align-content:center;gap:var(--gap)}
+.below{content-visibility:auto;contain-intrinsic-size:auto 420px;margin-top:28px}
+h1{font-size:2rem;margin:0}h2{font-size:1.1rem}
+
+.pick{display:block;padding:16px;border-radius:14px;background:var(--acc);color:#0b0626;font-weight:700;text-align:center}
+.pick input{position:absolute;opacity:0;width:1px}
+.pick:focus-within{outline:3px solid var(--fg)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.card{contain:layout paint style;background:var(--card);border-radius:14px;padding:14px}
+.card b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.card span{color:var(--mute);font-size:.85rem}
+.bars{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:160px}
+.bars i{background:var(--acc);transform-origin:bottom;transform:scaleY(0);transition:transform .4s ease-out}
+.list{height:50dvh;overflow:auto;overscroll-behavior:contain;contain:strict;background:var(--card);border-radius:14px}
+.pad{position:relative}
+.row{position:absolute;inset:0 0 auto;height:var(--row);display:flex;justify-content:space-between;align-items:center;padding:0 14px}
+
+.mute{color:var(--mute)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <h1>TikTok в цифрах</h1>
+    <p class="mute">Выгрузка в формате JSON (или ZIP с ним). Обработка только на устройстве.</p>
+    <label class="pick">Выбрать файл<input id="file" type="file" accept=".json,.zip"></label>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+  <div id="result" hidden>
+    <section class="cards" id="cards" aria-label="Сводка"></section>
+    <section class="below" id="hours">
+      <h2>Активность по часам (0–23)</h2>
+      <div class="bars" id="bars" role="img"></div>
+    </section>
+    <section class="below" id="days">
+      <h2>Дни по числу видео</h2>
+      <div class="list" id="list" tabindex="0"><div class="pad" id="pad"></div></div>
+    </section>
+  </div>
+</main>
+<script type="module">
+window.gtag ??= () => {};
+window.fbq ??= () => {};
+
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('ru-RU');
+const idle = window.requestIdleCallback?.bind(window) ?? (cb => setTimeout(cb, 1));
+
+// MessageChannel вместо setTimeout: без клампа 4 мс на вложенных таймерах
+const yieldMain = () => globalThis.scheduler?.yield?.() ?? new Promise(r => {
+  const c = new MessageChannel();
+  c.port1.onmessage = () => { c.port1.close(); r(); };
+  c.port2.postMessage(0);
+});
+
+async function chunked(items, fn, budget = 5) {
+  let t = performance.now();
+  for (const item of items) {
+    fn(item);
+    if (performance.now() - t > budget) { await yieldMain(); t = performance.now(); }
+  }
 }
 
-const clamp=v=>Math.max(0,Math.min(1,v)), ease=v=>1-Math.pow(1-clamp(v),4);
-const num=n=>Math.round(n).toLocaleString('ru-RU');
-let ink='#fff', glow='#10052fcc';
-
-// строка: текст, y, размер; delay в секундах, weight
-function T(s,y,size,lt,delay=0,w=800){
- const k=ease((lt-delay)/.6); if(!k)return;
- x.save(); x.globalAlpha=k; x.textAlign='center'; x.textBaseline='middle';
- const font=z=>`${w} ${z}px Unbounded, Arial, sans-serif`;
- x.font=font(size); const wd=x.measureText(s).width; if(wd>920){size*=920/wd;x.font=font(size);}
- x.translate(540,y+(1-k)*90); x.scale(.92+.08*k,.92+.08*k);
- x.shadowColor=glow; x.shadowBlur=34;
- x.fillStyle=ink; x.fillText(s,0,0); x.fillText(s,0,0); x.restore();
-}
-// большое хромированное число со счётчиком
-function N(v,y,size,lt,theme,fmt=num){
- const s=fmt(v*ease((lt-.25)/1.7));
- x.save(); x.textAlign='center'; x.textBaseline='middle';
- x.font=`800 ${size}px Unbounded, Arial, sans-serif`;
- const w=x.measureText(fmt(v)).width; if(w>940){size*=940/w;x.font=`800 ${size}px Unbounded, Arial, sans-serif`;}
- const gr=x.createLinearGradient(0,y-size/2,0,y+size/2);
- (theme===1?['#2a1670','#6b4bd8','#12082f','#8a6ee8','#1b0d4d']:['#fff','#b9d6ff','#6f55e8','#fff','#e7c6ff'])
-  .forEach((c,i)=>gr.addColorStop(i/4,c));
- x.shadowColor=theme===1?'#fff':'#12043acc'; x.shadowBlur=45;
- x.fillStyle=gr; x.globalAlpha=clamp(lt/.4); x.fillText(s,540,y); x.restore();
-}
-
-function scenes(D){
- const share=D.got?Math.round(D.viral/D.got*100):0;
- return [
-[2.5,0,t=>{T('Я скачал все свои',760,64,t);T('данные из TikTok',860,64,t,.15);T('зря',1070,190,t,1)}],
-[3,1,t=>{T('Я посмотрел',600,54,t);N(D.n,880,210,t,1);T('видео',1110,100,t,.4);T('≈ '+num(D.perDay)+' в активный день',1330,44,t,1.4,400)}],
-[3,2,t=>{T('Это примерно',600,60,t);N(D.h,880,300,t,2);T('часов',1110,110,t,.3);T('или '+num(D.h/24)+' суток без перерыва',1330,56,t,1.4)}],
-[4,0,t=>{T('Мой час пик',420,72,t);N(D.peak,620,190,t,0,v=>num(v)+':00');
-  const max=Math.max(...D.hours);
-  D.hours.forEach((v,i)=>{const h=v/max*430*ease((t-.4-i*.035)/.8);
-   x.fillStyle=i===D.peak?'#fff':i<5?'#d9a6ff':'#8fb4ffaa';x.fillRect(90+i*38,1240-h,28,h)});
-  [0,6,12,18,23].forEach(l=>{x.fillStyle='#fff';x.font='28px Arial';x.textAlign='center';x.fillText(l,104+l*38,1285)});
-  T(num(D.night)+' видео с полуночи до 5 утра',1400,44,t,1.6)}],
-[3,2,t=>{T('Последний TikTok',620,60,t);T(D.nice(D.last),730,70,t,.2);T(D.last.slice(11,16),920,200,t,.5);
-  T('Дней с TikTok в 5 утра: '+D.five,1220,48,t,1.4,400)}],
-[3.5,1,t=>{T('Рекорд за день',520,54,t);T(D.nice(D.best[0]),610,54,t,.15);N(D.best[1],820,230,t,1);T('видео',980,70,t,.3);
-  T('Чаще всего залипаю:',1220,48,t,1.4,400);T(D.weekday,1330,90,t,1.6)}],
-[3.5,0,t=>{T('Мне поставили',520,60,t);N(D.got,730,200,t,0);T('лайков',900,70,t,.3);
-  if(share>=20)T(share+'% из них собрал ОДИН ролик',1050,46,t,1.3);
-  T('А в списке моих лайков',1270,48,t,1.7,400);T(num(D.liked)+' видео',1380,70,t,1.85)}],
-[3.5,2,t=>{[[D.reposts,'репостов'],[D.dm,'сообщений в личке'],[D.com,'комментариев']]
-  .forEach((r,i)=>{T(num(r[0]),450+i*230,100,t,i*.3);T(r[1],535+i*230,40,t,i*.3+.1,400)});
-  if(D.emoji){T('Мой главный эмодзи',1180,44,t,1.3,400);T(D.emoji[0],1330,170,t,1.5)}
-  if(D.q){T('Искал '+D.q[1]+' раз:',1460,36,t,1.8,400);T('«'+D.q[0]+'»',1530,44,t,1.9)}}],
-[2,0,t=>{T('А у тебя',860,100,t);T('сколько?',1010,140,t,.15)}]
-];}
-let start=performance.now(), busy=false;
-
-function frame(now){
- if(!busy)render(Math.max(0,(now-start)/1000));
- requestAnimationFrame(frame);
-}
-function render(t){
- let lt=t%TOTAL, i=0;
- while(lt>=S[i][0]){lt-=S[i][0];i++}
- const [dur,th,draw]=S[i], prev=i?S[i-1][1]:th, mix=clamp(lt/.7);
- if(gl){gl.uniform1f(U.t,t+20);gl.uniform1f(U.a,prev);gl.uniform1f(U.b,th);gl.uniform1f(U.m,mix);
-  gl.drawArrays(gl.TRIANGLES,0,3);x.drawImage(g,0,0,1080,1920);}
- else{x.fillStyle='#1a0b52';x.fillRect(0,0,1080,1920);}
- const light=th===1&&mix>.5;
- ink=light?'#140a3a':'#fff'; glow=light?'#fff':'#10052fee';
- if(!light){const v=x.createRadialGradient(540,900,100,540,900,1000);
-  v.addColorStop(0,th===2?'#08041acc':'#08041a77');v.addColorStop(1,'#08041a22');x.fillStyle=v;x.fillRect(0,0,1080,1920);}
- x.save(); x.globalAlpha=clamp((dur-lt)/.25); draw(lt);
- x.restore();
- // переход: световой блик
- if(i&&lt<.5){const y=lt/.5*2600-350,f=x.createLinearGradient(0,y-300,0,y+300);
-  f.addColorStop(0,'#fff0');f.addColorStop(.5,'rgba(220,210,255,.55)');f.addColorStop(1,'#fff0');
-  x.fillStyle=f;x.fillRect(0,0,1080,1920);}
-}
-const restart=()=>start=performance.now();
-play.onclick=restart;
-hide.onclick=e=>{e.stopPropagation();document.body.classList.add('clean');start=performance.now()+1000};
-out.onclick=()=>document.body.classList.remove('clean');
-// Покадровый рендер: каждый кадр считается отдельно, поэтому лагов в ролике нет
-async function exportMp4(){
- const W=1080,H=1920,FPS=30;
- if(!window.VideoEncoder||!window.Mp4Muxer)throw Error('нужен свежий Chrome, Edge или Safari');
- let cfg;
- for(const codec of ['avc1.640028','avc1.4d0028','avc1.420028']){
-  const c={codec,width:W,height:H,bitrate:10e6,framerate:FPS};
-  if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}
- }
- if(!cfg)throw Error('этот браузер не умеет кодировать MP4, открой в Chrome');
- const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},fastStart:'in-memory'});
- let fail;
- const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>fail=e});
- enc.configure(cfg);
- const frames=Math.round(TOTAL*FPS);
- for(let n=0;n<frames;n++){
-  if(fail)throw fail;
-  render(n/FPS);
-  const f=new VideoFrame(out,{timestamp:Math.round(n*1e6/FPS),duration:Math.round(1e6/FPS)});
-  enc.encode(f,{keyFrame:n%60===0}); f.close();
-  while(enc.encodeQueueSize>4&&!fail)await new Promise(r=>setTimeout(r,5));
-  if(n%10===0){rec.textContent='Рендер '+Math.round(n/frames*100)+'%';await new Promise(r=>setTimeout(r))}
- }
- await enc.flush(); enc.close(); muxer.finalize();
- const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([muxer.target.buffer],{type:'video/mp4'}));
- a.download='tiktok_stats.mp4'; a.click();
-}
-rec.onclick=async()=>{
- busy=true; for(const b of [play,hide,rec])b.disabled=true;
- try{await exportMp4();rec.textContent='Скачать MP4'}
- catch(e){rec.textContent='Скачать MP4';alert('Не получилось: '+e.message)}
- busy=false; for(const b of [play,hide,rec])b.disabled=false; restart();
+const rafThrottle = fn => {
+  let id = 0;
+  return () => { id ||= requestAnimationFrame(() => { id = 0; fn(); }); };
 };
-file.onchange=async()=>{
- const f=file.files[0];if(!f)return;msg.textContent='Считаю…';
- try{
-  let text;
-  if(/\.zip$/i.test(f.name)){const z=await JSZip.loadAsync(f);const j=Object.values(z.files).find(e=>/\.json$/i.test(e.name));
-   if(!j)throw Error('В архиве нет JSON. Запроси выгрузку в формате JSON.');text=await j.async('string')}
-  else text=await f.text();
-  const D=stats(JSON.parse(text),tz.value,showQ.checked);
-  S=scenes(D);TOTAL=S.reduce((a,c)=>a+c[0],0);
-  await document.fonts.load('800 50px Unbounded','Ая1').catch(()=>{});
-  load.hidden=true;ui.hidden=false;restart();requestAnimationFrame(frame);
- }catch(e){msg.textContent='Не получилось: '+e.message}
+
+const lazy = (el, fn) => {
+  const io = new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting)) { io.disconnect(); idle(fn); }
+  }, { rootMargin: '400px' });
+  io.observe(el);
+  return io;
 };
-</script></body></html>
+
+function workerMain() {
+  const find = (o, k) => {
+    if (!o || typeof o !== 'object') return;
+    if (k in o) return o[k];
+    for (const v of Object.values(o)) { const r = find(v, k); if (r !== undefined) return r; }
+  };
+  const list = o => {
+    if (Array.isArray(o)) return o;
+    if (o && typeof o === 'object') for (const v of Object.values(o)) { const r = list(v); if (r) return r; }
+  };
+  const get = (d, ...keys) => {
+    for (const k of keys) { const r = list(find(d, k)); if (r) return r; }
+    return [];
+  };
+  const p2 = n => String(n).padStart(2, '0');
+
+  onmessage = async ({ data: file }) => {
+    try {
+      let text;
+      if (/\.zip$/i.test(file.name)) {
+        importScripts('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+        const zip = await JSZip.loadAsync(file);
+        const entry = Object.values(zip.files).find(f => /\.json$/i.test(f.name));
+        if (!entry) throw Error('в архиве нет JSON');
+        text = await entry.async('string');
+      } else text = await file.text();
+
+      const d = JSON.parse(text);
+      const times = get(d, 'Watch History', 'Video Browsing History')
+        .map(r => Date.parse(String(r.Date ?? r.date).replace(' UTC', '').replace(' ', 'T') + 'Z'))
+        .filter(Number.isFinite).sort((a, b) => a - b);
+      if (!times.length) throw Error('нет истории просмотров');
+
+      const hours = Array(24).fill(0), days = new Map();
+      let ms = 0;
+      times.forEach((t, i) => {
+        const x = new Date(t);
+        const day = `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}`;
+        hours[x.getHours()]++;
+        days.set(day, (days.get(day) ?? 0) + 1);
+        if (i && t - times[i - 1] <= 3e5) ms += t - times[i - 1];
+      });
+
+      postMessage({
+        hours,
+        days: [...days].sort((a, b) => b[1] - a[1]),
+        cards: [
+          ['видео просмотрено', times.length],
+          ['часов (оценка)', Math.round(ms / 36e5)],
+          ['лайков получено', Number(find(d, 'likesReceived')) || 0],
+          ['в списке лайков', get(d, 'ItemFavoriteList', 'Like List').length],
+          ['комментариев', get(d, 'CommentsList').length],
+          ['репостов', get(d, 'RepostList', 'Reposts').length]
+        ]
+      });
+    } catch (e) {
+      postMessage({ error: e.message });
+    }
+  };
+}
+
+const workerUrl = URL.createObjectURL(new Blob([`(${workerMain})()`], { type: 'text/javascript' }));
+let worker, observers = [], days = [];
+
+const list = $('list'), pad = $('pad'), pool = [];
+let viewport = 0, rowH = 44;
+
+function drawList() {
+  if (!viewport) return;
+  const first = Math.max(0, Math.floor(list.scrollTop / rowH) - 4);
+  const count = Math.min(days.length - first, Math.ceil(viewport / rowH) + 8);
+  while (pool.length < count) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.append(document.createElement('span'), document.createElement('b'));
+    pool.push(row);
+    pad.append(row);
+  }
+  pool.forEach((row, i) => {
+    row.hidden = i >= count;
+    if (row.hidden) return;
+    const [day, n] = days[first + i];
+    row.style.transform = `translateY(${(first + i) * rowH}px)`;
+    row.firstChild.textContent = day.split('-').reverse().join('.');
+    row.lastChild.textContent = nf.format(n);
+  });
+}
+
+const scheduleList = rafThrottle(drawList);
+list.addEventListener('scroll', scheduleList, { passive: true });
+new ResizeObserver(([e]) => { viewport = e.contentRect.height; scheduleList(); }).observe(list);
+
+function drawBars(hours) {
+  const max = Math.max(...hours);
+  const bars = hours.map(() => document.createElement('i'));
+  $('bars').replaceChildren(...bars);
+  $('bars').setAttribute('aria-label', `Пик активности: ${hours.indexOf(max)}:00`);
+  bars.forEach(b => {
+    b.style.willChange = 'transform';
+    b.addEventListener('transitionend', () => b.style.willChange = '', { once: true });
+  });
+  requestAnimationFrame(() => requestAnimationFrame(() =>
+    bars.forEach((b, i) => b.style.transform = `scaleY(${Math.max(.01, hours[i] / max)})`)));
+}
+
+async function show(data) {
+  observers.forEach(o => o.disconnect());
+  $('cards').replaceChildren();
+  $('bars').replaceChildren();
+  $('result').hidden = false;
+  await chunked(data.cards, ([label, value]) => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    const b = document.createElement('b'), s = document.createElement('span');
+    b.textContent = nf.format(value);
+    s.textContent = label;
+    card.append(b, s);
+    $('cards').append(card);
+  });
+  observers = [
+    lazy($('hours'), () => drawBars(data.hours)),
+    lazy($('days'), () => {
+      days = data.days;
+      pad.style.height = `${days.length * rowH}px`;
+      list.scrollTop = 0;
+      scheduleList();
+    })
+  ];
+  $('status').textContent = 'Готово. Листай вниз.';
+}
+
+$('file').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  worker?.terminate();
+  $('status').textContent = 'Считаю…';
+  const fail = msg => $('status').textContent = `Ошибка: ${msg}`;
+  try {
+    worker = new Worker(workerUrl);
+  } catch (err) {
+    return fail(err.message);
+  }
+  worker.onmessage = ({ data }) => data.error ? fail(data.error) : show(data);
+  worker.onerror = err => fail(err.message);
+  worker.postMessage(file);
+});
+</script>
+</body>
+</html>
