@@ -12,7 +12,8 @@ button{padding:12px 18px;border:0;border-radius:30px;background:#ffffffdd;color:
 #load{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;background:linear-gradient(160deg,#0a0524,#2a1280,#05030f)}
 #load[hidden],#ui[hidden]{display:none}#load label,#load p{max-width:420px}
 input,select{font-size:15px;max-width:100%}
-</style><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script></head><body>
+</style><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.5/build/mp4-muxer.js"></script></head><body>
 <canvas id="v" width="1080" height="1920"></canvas>
 <div id="load">
 <h1>Твой TikTok в цифрах</h1>
@@ -22,7 +23,7 @@ input,select{font-size:15px;max-width:100%}
 <label><input type="checkbox" id="showQ"> показать мой самый частый поиск (проверь, что он не личный)</label>
 <p id="msg">Файл обрабатывается только в твоём браузере и никуда не отправляется.</p>
 </div>
-<div id="ui" hidden><button id="play">Сначала</button><button id="hide">Чистый экран</button><button id="rec">Скачать видео</button></div>
+<div id="ui" hidden><button id="play">Сначала</button><button id="hide">Чистый экран</button><button id="rec">Скачать MP4</button></div>
 <script>
 // Можно вписать своё (в выгрузке этого нет). Пустая строка = не показывать.
 const FAV_AUTHOR = '';   // например '@nickname'
@@ -153,12 +154,14 @@ function scenes(D){
   if(D.q){T('Искал '+D.q[1]+' раз:',1460,36,t,1.8,400);T('«'+D.q[0]+'»',1530,44,t,1.9)}}],
 [2,0,t=>{T('А у тебя',860,100,t);T('сколько?',1010,140,t,.15)}]
 ];}
-let start=performance.now(), recorder=null;
+let start=performance.now(), busy=false;
 
 function frame(now){
- const t=Math.max(0,(now-start)/1000);
- if(recorder&&t>=TOTAL&&recorder.state==='recording')recorder.stop();
- let lt=recorder?Math.min(t,TOTAL-.001):t%TOTAL, i=0;
+ if(!busy)render(Math.max(0,(now-start)/1000));
+ requestAnimationFrame(frame);
+}
+function render(t){
+ let lt=t%TOTAL, i=0;
  while(lt>=S[i][0]){lt-=S[i][0];i++}
  const [dur,th,draw]=S[i], prev=i?S[i-1][1]:th, mix=clamp(lt/.7);
  if(gl){gl.uniform1f(U.t,t+20);gl.uniform1f(U.a,prev);gl.uniform1f(U.b,th);gl.uniform1f(U.m,mix);
@@ -174,20 +177,44 @@ function frame(now){
  if(i&&lt<.5){const y=lt/.5*2600-350,f=x.createLinearGradient(0,y-300,0,y+300);
   f.addColorStop(0,'#fff0');f.addColorStop(.5,'rgba(220,210,255,.55)');f.addColorStop(1,'#fff0');
   x.fillStyle=f;x.fillRect(0,0,1080,1920);}
- requestAnimationFrame(frame);
 }
 const restart=()=>start=performance.now();
 play.onclick=restart;
 hide.onclick=e=>{e.stopPropagation();document.body.classList.add('clean');start=performance.now()+1000};
 out.onclick=()=>document.body.classList.remove('clean');
-rec.onclick=()=>{
- if(!window.MediaRecorder||!out.captureStream)return rec.textContent='Запиши экраном';
- const type=['video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
- const parts=[]; recorder=new MediaRecorder(out.captureStream(30),{mimeType:type,videoBitsPerSecond:12e6});
- recorder.ondataavailable=e=>parts.push(e.data);
- recorder.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type}));
-  a.download='tiktok_stats.'+(type.includes('mp4')?'mp4':'webm');a.click();recorder=null;rec.textContent='Скачать видео';restart()};
- rec.textContent='Пишу '+TOTAL+' секунд…'; restart(); recorder.start();
+// Покадровый рендер: каждый кадр считается отдельно, поэтому лагов в ролике нет
+async function exportMp4(){
+ const W=1080,H=1920,FPS=30;
+ if(!window.VideoEncoder||!window.Mp4Muxer)throw Error('нужен свежий Chrome, Edge или Safari');
+ let cfg;
+ for(const codec of ['avc1.640028','avc1.4d0028','avc1.420028']){
+  const c={codec,width:W,height:H,bitrate:10e6,framerate:FPS};
+  if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}
+ }
+ if(!cfg)throw Error('этот браузер не умеет кодировать MP4, открой в Chrome');
+ const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},fastStart:'in-memory'});
+ let fail;
+ const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>fail=e});
+ enc.configure(cfg);
+ const frames=Math.round(TOTAL*FPS);
+ for(let n=0;n<frames;n++){
+  if(fail)throw fail;
+  render(n/FPS);
+  const f=new VideoFrame(out,{timestamp:Math.round(n*1e6/FPS),duration:Math.round(1e6/FPS)});
+  enc.encode(f,{keyFrame:n%60===0}); f.close();
+  while(enc.encodeQueueSize>4&&!fail)await new Promise(r=>setTimeout(r,5));
+  if(n%10===0){rec.textContent='Рендер '+Math.round(n/frames*100)+'%';await new Promise(r=>setTimeout(r))}
+ }
+ await enc.flush(); enc.close(); muxer.finalize();
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([muxer.target.buffer],{type:'video/mp4'}));
+ a.download='tiktok_stats.mp4'; a.click();
+}
+rec.onclick=async()=>{
+ busy=true; for(const b of [play,hide,rec])b.disabled=true;
+ try{await exportMp4();rec.textContent='Скачать MP4'}
+ catch(e){rec.textContent='Скачать MP4';alert('Не получилось: '+e.message)}
+ busy=false; for(const b of [play,hide,rec])b.disabled=false; restart();
 };
 file.onchange=async()=>{
  const f=file.files[0];if(!f)return;msg.textContent='Считаю…';
