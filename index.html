@@ -1,332 +1,248 @@
 <!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Мой экспорт TikTok</title>
-<link rel="icon" href="data:,">
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TikTok в цифрах: сделай свой ролик</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#090716;--fg:#f5f3ff;--mute:#b2abd4;--glass:rgb(32 28 56/.6);--line:rgb(255 255 255/.14);--hi:rgb(255 255 255/.28);--acc:#9d8cff;--spring:cubic-bezier(.34,1.56,.64,1);color-scheme:dark light}
-@media (prefers-color-scheme:light){:root{--bg:#ecebf7;--fg:#171331;--mute:#575179;--glass:rgb(255 255 255/.65);--line:rgb(60 40 140/.15);--hi:#fff;--acc:#5a42d6}}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;min-height:100dvh;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 10% 10%,#6a4cff66,transparent 45%),radial-gradient(circle at 95% 50%,#17bfd944,transparent 42%),radial-gradient(circle at 30% 95%,#e052b344,transparent 45%)}
-header{position:sticky;top:env(safe-area-inset-top);z-index:5;height:48px;margin:8px 12px;display:grid;place-items:center;border-radius:99px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px)}
-main{max-width:600px;margin:auto;padding:8px 14px calc(32px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-.card{contain:layout paint style;padding:16px;border-radius:24px;border:1px solid var(--line);background:linear-gradient(145deg,rgb(255 255 255/.12),transparent 42%),var(--glass);box-shadow:inset 0 1px 0 var(--hi),0 14px 34px rgb(0 0 0/.25);transition:transform .6s var(--spring)}
-.sec{perspective:900px;opacity:0;transform:translateY(24px);transition:opacity .4s,transform .6s var(--spring)}.sec.in{opacity:1;transform:none}
-h2{font-size:1.05rem;margin:0 0 4px}p{margin:4px 0}small,.mute{color:var(--mute)}
-.warn{border-color:#e0a84a}
-#drop{text-align:center;border-style:dashed}#drop.over{border-color:var(--acc)}
-button,.btn,input[type=search]{font:inherit;font-size:.9rem;min-height:40px;border-radius:14px;border:1px solid var(--line);padding:0 14px;color:inherit;background:rgb(127 127 170/.18)}
-button,.btn{display:inline-grid;place-items:center;font-weight:600;text-decoration:none;margin:3px;transition:transform .4s var(--spring)}
-button:active,.btn:active{transform:scale(.94)}
-.main{background:var(--acc);color:var(--bg)}
-.btn input{position:absolute;width:1px;opacity:0}.btn:focus-within{outline:2px solid var(--fg)}
-input[type=search]{width:100%}progress{width:100%;accent-color:var(--acc)}
-#list{height:65dvh;overflow:auto;overscroll-behavior:contain;contain:strict;margin-top:8px}
-#pad{position:relative}
-.row{position:absolute;inset:0 0 auto;height:84px;display:grid;grid-template-columns:24px 52px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
-.row img,.ico{width:52px;height:70px;object-fit:cover;border-radius:10px;background:rgb(127 127 170/.2);display:grid;place-items:center}
-.row div{overflow:hidden;white-space:nowrap}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
-</head>
-<body>
-<header><strong>Мой экспорт TikTok</strong></header>
-<main>
-<p class="card warn">Инструмент работает только с вашим личным data export из TikTok. Он не скачивает видео с чужих аккаунтов — это нарушает ToS TikTok и ломается при любом изменении их API.</p>
-<div id="steps"></div>
-<p class="card mute">Официального API для скачивания чужих видео нет. Display API отдаёт только ваши видео и требует OAuth и одобрения приложения. Поэтому путь один: свой data export.</p>
+html,body{margin:0;height:100%;background:#05030f;overflow:hidden;font-family:sans-serif}
+#v{display:block;margin:auto;height:100%;max-width:100%;object-fit:contain}
+#ui{position:fixed;left:0;right:0;bottom:12px;display:flex;gap:8px;justify-content:center}
+button{padding:12px 18px;border:0;border-radius:30px;background:#ffffffdd;color:#140a3a;font-weight:700}
+.clean #ui{display:none}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;background:linear-gradient(160deg,#0a0524,#2a1280,#05030f)}
+#load[hidden],#ui[hidden]{display:none}#load label,#load p{max-width:420px}
+input,select{font-size:15px;max-width:100%}
+#load{overflow:auto;justify-content:safe center}
+#load ol{margin:0;padding:0;list-style-position:inside;width:100%;max-width:420px;text-align:left}
+#load li{padding:12px 16px;margin:8px 0;border-radius:18px;border:1px solid #ffffff2e;background:linear-gradient(145deg,#ffffff24,#ffffff0d);box-shadow:inset 0 1px 0 #ffffff40}
+</style><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.5/build/mp4-muxer.js"></script></head><body>
+<canvas id="v" width="1080" height="1920"></canvas>
+<div id="load">
+<h1>Твой TikTok в цифрах</h1>
+<ol>
+<li>TikTok → «Профиль» → ☰</li>
+<li>Настройки и конфиденциальность → Аккаунт</li>
+<li>Скачать свои данные → формат <b>JSON</b></li>
+<li>Дождись архива (это может занять несколько дней)</li>
+<li>Загрузи ZIP или JSON сюда</li>
+</ol>
+<input type="file" id="file" accept=".zip,.json">
+<label>Время: <select id="tz"><option value="">моего устройства</option><option value="3">UTC+3 (Москва)</option></select></label>
+<label><input type="checkbox" id="showQ"> показать мой самый частый поиск (проверь, что он не личный)</label>
+<p id="msg">Файл обрабатывается только в твоём браузере и никуда не отправляется.</p>
+</div>
+<div id="ui" hidden><button id="play">Сначала</button><button id="hide">Чистый экран</button><button id="rec">Скачать MP4</button></div>
+<script>
+// Можно вписать своё (в выгрузке этого нет). Пустая строка = не показывать.
+const FAV_AUTHOR = '';   // например '@nickname'
+const FAV_HASHTAG = '';  // например '#roblox'
 
-<section class="card" id="drop" aria-label="Загрузка экспорта">
-<h2>Перетащи ZIP или файлы сюда</h2>
-<label class="btn main">Выбрать файлы<input type="file" id="files" multiple accept=".zip,.json,.txt,.mp4,.jpg,.png,.webp"></label>
-<label class="btn">Папка<input type="file" id="dir" webkitdirectory></label>
-<button id="restore" hidden>Восстановить сессию</button>
-<progress id="bar" max="100" value="0" hidden></progress>
-<p id="status" role="status" aria-live="polite"></p>
-</section>
+let HOURS, S, TOTAL;
+function find(o,k){if(!o||typeof o!=='object')return;if(k in o)return o[k];for(const v of Object.values(o)){const r=find(v,k);if(r!==undefined)return r}}
+function list(o){if(Array.isArray(o))return o;if(o&&typeof o==='object')for(const v of Object.values(o)){const r=list(v);if(r)return r}}
+const get=(d,...ks)=>{for(const k of ks){const l=list(find(d,k));if(l)return l}return []};
+const val=(o,...ks)=>{for(const k of ks)if(o[k]!==undefined)return o[k]};
+const most=a=>{const m=new Map();a.forEach(v=>m.set(v,(m.get(v)||0)+1));return [...m].sort((p,q)=>q[1]-p[1])[0]};
 
-<section class="card" id="result" hidden>
-<p id="stats"></p><p><b id="count"></b></p>
-<input type="search" id="q" placeholder="Описание или дата (2026-07)" aria-label="Поиск">
-<button class="main" id="all">Скачать всё</button><button id="sel">Скачать выбранное</button><button id="save">Сохранить сессию</button><button id="clear">Очистить</button>
-<div id="list"><div id="pad"></div></div>
-</section>
-</main>
-
-<!-- zip.js вместо JSZip: читает архив срезами Blob, а JSZip держит весь ZIP в памяти -->
-<script src="https://cdn.jsdelivr.net/npm/@zip.js/zip.js@2.7.57/dist/zip-full.min.js"></script>
-<script type="module">
-window.gtag ??= () => {};
-const $ = id => document.getElementById(id);
-const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-const mb = n => (n / 1048576).toFixed(1) + ' МБ';
-const status = t => $('status').textContent = t;
-const progress = v => { $('bar').hidden = v == null; $('bar').value = v ?? 0; };
-const yieldMain = () => globalThis.scheduler?.yield?.() ?? new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
-
-/* туториал */
-const STEPS = [
-  ['👤', 'Открой профиль', 'Приложение TikTok → «Профиль» внизу справа.'],
-  ['☰', 'Меню', 'Три полосы вверху справа → Settings and privacy (Настройки и конфиденциальность).'],
-  ['⚙️', 'Аккаунт', 'Account (Аккаунт) → Download your data (Скачать данные).'],
-  ['🧾', 'Формат', 'Выбери JSON (подойдёт и TXT) и подтверди запрос, если попросят.'],
-  ['⏳', 'Подожди', 'Подготовка может занять несколько дней. Ссылка временная, скачай архив сразу.'],
-  ['📦', 'Загрузи', 'Отдай ZIP целиком. Часто внутри только JSON/TXT: тогда вместо видеофайлов будут ссылки из экспорта.']
-];
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }));
-$('steps').style.cssText = 'display:grid;gap:10px';
-STEPS.forEach(([icon, title, text], i) => {
-  const card = el('article', { className: 'card' }, el('h2', { textContent: `${icon} ${i + 1}. ${title}` }), el('p', { textContent: text }));
-  const sec = el('div', { className: 'sec' }, card);
-  let raf = 0;
-  card.addEventListener('pointermove', e => {
-    const x = e.offsetX, y = e.offsetY, t = e.target;
-    if (t !== card) return;
-    raf ||= requestAnimationFrame(() => { raf = 0; card.style.transform = `rotateX(${(40 - y) / 20}deg) rotateY(${(x - 160) / 60}deg)`; });
-  }, { passive: true });
-  for (const type of ['pointerleave', 'pointercancel', 'pointerup']) card.addEventListener(type, () => { cancelAnimationFrame(raf); raf = 0; card.style.transform = ''; }, { passive: true });
-  $('steps').append(sec); io.observe(sec);
-});
-
-/* парсинг в Worker */
-function parserWorker() {
-  const pick = (o, re) => { const k = Object.keys(o).find(k => re.test(k)); return k && o[k]; };
-  onmessage = async ({ data: { blob, name } }) => {
-    const posts = [], stats = {};
-    try {
-      const text = await blob.text();
-      if (/\.txt$/i.test(name)) {
-        if (/post|video/i.test(name) && !/repost|like|favou?rite|history|delet/i.test(name))
-          for (const block of text.split(/\r?\n\s*\r?\n/)) {
-            const o = Object.fromEntries([...block.matchAll(/^([^:\n]+):\s*(.*)$/gm)].map(m => [m[1].trim(), m[2].trim()]));
-            if (o.Date) posts.push(o);
-          }
-      } else {
-        const seen = new WeakSet(), stack = [[JSON.parse(text), '']];
-        while (stack.length) {
-          const [node, path] = stack.pop();
-          if (!node || typeof node !== 'object' || seen.has(node)) continue;
-          seen.add(node);
-          if (Array.isArray(node)) {
-            if (/watch history|browsing history/i.test(path) && !/live|drama/i.test(path)) stats['просмотров'] = (stats['просмотров'] || 0) + node.length;
-            else if (/like list|itemfavorite/i.test(path)) stats['в списке лайков'] = node.length;
-            else if (/commentslist/i.test(path)) stats['комментариев'] = node.length;
-            else if (/post|your videos/i.test(path) && !/delet|repost|like|favou?rite/i.test(path)) posts.push(...node.filter(v => v && pick(v, /^date$/i)));
-          }
-          for (const [k, v] of Object.entries(node)) {
-            if (/^likesreceived$/i.test(k)) stats['лайков получено'] = Number(v) || 0;
-            stack.push([v, path + '/' + k]);
-          }
-        }
-      }
-      postMessage({ stats, posts: posts.map(p => ({
-        date: String(pick(p, /^date$/i) || ''),
-        title: String(pick(p, /^(title|desc(ription)?|caption)$/i) || ''),
-        url: String(pick(p, /^(link|videolink|downloadlink)$/i) || '').match(/https?:\/\/\S+/)?.[0] || '',
-        duration: Number(pick(p, /duration/i)) || 0
-      })) });
-    } catch (e) { postMessage({ error: `${name}: файл не похож на экспорт TikTok (${e.message})` }); }
-  };
+function stats(d,tz,showQ){
+ const parse=r=>{const v=val(r,'Date','date');return v?Date.parse(v.replace(' UTC','').replace(' ','T')+'Z'):NaN};
+ const W=get(d,'Watch History','Video Browsing History').map(parse).filter(n=>!isNaN(n)).sort((a,b)=>a-b);
+ if(!W.length)throw Error('Не нашёл историю просмотров. Нужна выгрузка в формате JSON.');
+ const local=ms=>{const off=tz===''?-new Date(ms).getTimezoneOffset()/60:+tz;return new Date(ms+off*36e5)};
+ const hours=Array(24).fill(0),days=[],wd=[];let sec=0,five=new Set();
+ W.forEach((ms,i)=>{const t=local(ms),day=t.toISOString().slice(0,10),h=t.getUTCHours();
+  hours[h]++;days.push(day);wd.push(t.getUTCDay());if(h===5)five.add(day);
+  if(i&&ms-W[i-1]<=3e5)sec+=(ms-W[i-1])/1000});
+  let from=0,run={ms:0};
+ for(let i=1;i<=W.length;i++)if(i===W.length||W[i]-W[i-1]>3e5){
+  const ms=W[i-1]-W[from];if(ms>run.ms)run={ms,n:i-from,start:local(W[from]).toISOString()};from=i}
+ const com=get(d,'CommentsList','Comments').map(c=>String(val(c,'comment','Comment')||''));
+ const emoji=most(com.join(' ').match(/\p{Extended_Pictographic}/gu)||[]);
+ const q=most(get(d,'Searches','SearchList','Search History').map(r=>String(val(r,'SearchTerm','searchTerm')||'').toLowerCase().trim()).filter(v=>v.length>2));
+ const chats=find(d,'ChatHistory')||{};
+ const posts=get(d,'Posts').map(p=>+val(p,'Likes','likes')||0);
+ const best=most(days), nice=iso=>new Date(iso).toLocaleDateString('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'});
+ return {run,hours,n:W.length,perDay:Math.round(W.length/new Set(days).size),h:Math.round(sec/3600),
+  peak:hours.indexOf(Math.max(...hours)),night:hours.slice(0,5).reduce((a,b)=>a+b),five:five.size,
+  last:local(W[W.length-1]).toISOString(),nice,best,weekday:['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][most(wd)[0]],
+  got:+find(d,'likesReceived')||0,viral:Math.max(0,...posts),
+  liked:get(d,'Like List','ItemFavoriteList').length,reposts:get(d,'Reposts','RepostList').length,
+  dm:Object.values(chats).reduce((a,c)=>a+(c.length||0),0),com:com.length,emoji,q:showQ?q:null};
 }
-const workerURL = URL.createObjectURL(new Blob([`(${parserWorker})()`], { type: 'text/javascript' }));
-const parse = (blob, name) => new Promise((ok, fail) => {
-  const w = new Worker(workerURL);
-  w.onmessage = ({ data }) => { w.terminate(); data.error ? fail(Error(data.error)) : ok(data); };
-  w.onerror = e => { w.terminate(); fail(Error(e.message)); };
-  w.postMessage({ blob, name });
-});
-
-/* загрузка */
-let items = [], view = [], stats = {}, readers = [], busy = false;
-const selected = new Set(), thumbs = new Map();
-const TYPES = { mp4: 'video/mp4', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', json: 'application/json', txt: 'text/plain' };
-const ext = n => n.split('.').pop().toLowerCase();
-
-async function reset() {
-  thumbs.forEach(p => p.then(u => u && URL.revokeObjectURL(u)));
-  thumbs.clear(); selected.clear();
-  await Promise.all(readers.map(r => r.close()));
-  items = []; view = []; stats = {}; readers = [];
+const out=document.getElementById('v'), x=out.getContext('2d');
+const g=document.createElement('canvas'); g.width=540; g.height=960;
+const gl=g.getContext('webgl',{preserveDrawingBuffer:true});
+let U={};
+if(gl){
+ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+ const p=gl.createProgram();
+ gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));
+ gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision highp float;
+uniform float t,a,b,m;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float fb(vec2 p){return n(p)*.6+n(p*2.03+7.)*.28+n(p*4.1+3.)*.12;}
+float height(vec2 p){
+ vec2 q=vec2(fb(p+t*.07),fb(p+5.2-t*.05));
+ vec2 r=vec2(fb(p+2.6*q+vec2(1.7,9.2)+t*.08),fb(p+2.6*q+vec2(8.3,2.8)-t*.06));
+ return fb(p+2.2*r);}
+vec3 theme(float id,float v,float spec,float fr){
+ vec3 ir=.5+.5*cos(6.283*(fr+vec3(0,.33,.67)));
+ if(id<.5){ /* фиолетовый хром */
+  vec3 c=mix(vec3(.04,.01,.16),vec3(.27,.12,.75),smoothstep(.2,.8,v));
+  return c+spec*vec3(.55,.75,1.)+pow(spec,3.)*.6+ir.b*.08;}
+ if(id<1.5){ /* жемчужное серебро */
+  vec3 c=mix(vec3(.63,.62,.69),vec3(.97,.95,.96),smoothstep(.15,.75,v));
+  return mix(c,ir,.22*smoothstep(.45,.9,v))+spec*.35;}
+ vec3 c=mix(vec3(.05,.04,.11),vec3(.66,.7,.82),smoothstep(.3,.68,v)); /* голограмма */
+ return mix(c,ir,.55*smoothstep(.38,.75,v))+spec*.7;}
+void main(){
+ vec2 uv=gl_FragCoord.xy/540.;
+ vec2 p=mat2(.8,-.6,.6,.8)*uv*vec2(1.1,2.1);
+ float v=height(p), e=.012;
+ vec3 nr=normalize(vec3(v-height(p+vec2(e,0)),v-height(p+vec2(0,e)),e*.55));
+ float spec=pow(max(dot(nr,normalize(vec3(-.5,.6,.62))),0.),14.);
+ spec+=.5*pow(abs(sin(v*34.+nr.x*3.)),24.);
+ float fr=v*2.2+nr.x*.5+nr.y*.3+t*.04;
+ gl_FragColor=vec4(mix(theme(a,v,spec,fr),theme(b,v,spec,fr),m),1);}`));
+ gl.linkProgram(p); gl.useProgram(p);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+ for(const k of ['t','a','b','m'])U[k]=gl.getUniformLocation(p,k);
 }
 
-async function run(task) {
-  if (busy) return;
-  busy = true;
-  try { await task(); }
-  catch (e) { status('Ошибка: ' + e.message); }
-  finally { busy = false; progress(null); }
+const clamp=v=>Math.max(0,Math.min(1,v)), ease=v=>1-Math.pow(1-clamp(v),4);
+const num=n=>Math.round(n).toLocaleString('ru-RU');
+let ink='#fff', glow='#10052fcc';
+
+// строка: текст, y, размер; delay в секундах, weight
+function T(s,y,size,lt,delay=0,w=800){
+ const k=ease((lt-delay)/.6); if(!k)return;
+ x.save(); x.globalAlpha=k; x.textAlign='center'; x.textBaseline='middle';
+ const font=z=>`${w} ${z}px Unbounded, Arial, sans-serif`;
+ x.font=font(size); const wd=x.measureText(s).width; if(wd>920){size*=920/wd;x.font=font(size);}
+ x.translate(540,y+(1-k)*90); x.scale(.92+.08*k,.92+.08*k);
+ x.shadowColor=glow; x.shadowBlur=34;
+ x.fillStyle=ink; x.fillText(s,0,0); x.fillText(s,0,0); x.restore();
+}
+// большое хромированное число со счётчиком
+function N(v,y,size,lt,theme,fmt=num){
+ const s=fmt(v*ease((lt-.25)/1.7));
+ x.save(); x.textAlign='center'; x.textBaseline='middle';
+ x.font=`800 ${size}px Unbounded, Arial, sans-serif`;
+ const w=x.measureText(fmt(v)).width; if(w>940){size*=940/w;x.font=`800 ${size}px Unbounded, Arial, sans-serif`;}
+ const gr=x.createLinearGradient(0,y-size/2,0,y+size/2);
+ (theme===1?['#2a1670','#6b4bd8','#12082f','#8a6ee8','#1b0d4d']:['#fff','#b9d6ff','#6f55e8','#fff','#e7c6ff'])
+  .forEach((c,i)=>gr.addColorStop(i/4,c));
+ x.shadowColor=theme===1?'#fff':'#12043acc'; x.shadowBlur=45;
+ x.fillStyle=gr; x.globalAlpha=clamp(lt/.4); x.fillText(s,540,y); x.restore();
 }
 
-const load = files => run(async () => {
-  if (!files.length) return;
-  await reset(); render();
-  const sources = [], errors = [];
-  for (const f of files) {
-    if (ext(f.name) !== 'zip') { sources.push({ name: f.webkitRelativePath || f.name, size: f.size, get: async () => f }); continue; }
-    if (!window.zip) throw Error('библиотека ZIP не загрузилась, проверь сеть или распакуй архив');
-    const reader = new zip.ZipReader(new zip.BlobReader(f));
-    readers.push(reader);
-    for (const e of await reader.getEntries())
-      if (!e.directory) sources.push({ name: e.filename, size: e.uncompressedSize, get: () => e.getData(new zip.BlobWriter(TYPES[ext(e.filename)])) });
-  }
-  const useful = sources.filter(s => TYPES[ext(s.name)]);
-  const base = n => n.replace(/\.\w+$/, '');
-  const covers = new Map(useful.filter(s => /jpg|png|webp/.test(ext(s.name))).map(s => [base(s.name), s]));
-  const videoNames = new Set(useful.filter(s => ext(s.name) === 'mp4').map(s => base(s.name)));
-  for (const [i, s] of useful.entries()) {
-    progress(i / useful.length * 100);
-    const type = ext(s.name);
-    if (type === 'json' || type === 'txt') {
-      status('Разбираю ' + s.name);
-      try {
-        const res = await parse(await s.get(), s.name);
-        Object.assign(stats, res.stats);
-        for (const p of res.posts) items.push({ ...p, kind: 'link', size: 0 });
-      } catch (e) { errors.push(e.message); }
-    } else if (type === 'mp4' || !videoNames.has(base(s.name))) {
-      items.push({ kind: type === 'mp4' ? 'video' : 'photo', title: s.name.split('/').pop(), date: '', size: s.size, name: s.name, get: s.get, cover: type === 'mp4' ? covers.get(base(s.name))?.get : s.get });
-    }
-    await yieldMain();
-  }
-  finish(errors.join('; ') || (items.length || Object.keys(stats).length ? 'Готово.' : 'Это не похоже на экспорт TikTok: постов и медиа не найдено.'));
-});
+function scenes(D){
+ const share=D.got?Math.round(D.viral/D.got*100):0;
+ return [
+[2.5,0,t=>{T('Я скачал все свои',760,64,t);T('данные из TikTok',860,64,t,.15);T('зря',1070,190,t,1)}],
+[3,1,t=>{T('Я посмотрел',600,54,t);N(D.n,880,210,t,1);T('видео',1110,100,t,.4);T('≈ '+num(D.perDay)+' в активный день',1330,44,t,1.4,400)}],
+[3,2,t=>{T('Это примерно',600,60,t);N(D.h,880,300,t,2);T('часов',1110,110,t,.3);T('или '+num(D.h/24)+' суток без перерыва',1330,56,t,1.4)}],
+[4,0,t=>{T('Мой час пик',420,72,t);N(D.peak,620,190,t,0,v=>num(v)+':00');
+  const max=Math.max(...D.hours);
+  D.hours.forEach((v,i)=>{const h=v/max*430*ease((t-.4-i*.035)/.8);
+   x.fillStyle=i===D.peak?'#fff':i<5?'#d9a6ff':'#8fb4ffaa';x.fillRect(90+i*38,1240-h,28,h)});
+  [0,6,12,18,23].forEach(l=>{x.fillStyle='#fff';x.font='28px Arial';x.textAlign='center';x.fillText(l,104+l*38,1285)});
+  T(num(D.night)+' видео с полуночи до 5 утра',1400,44,t,1.6)}],
+[3,2,t=>{T('Последний TikTok',620,60,t);T(D.nice(D.last),730,70,t,.2);T(D.last.slice(11,16),920,200,t,.5);
+  T('Дней с TikTok в 5 утра: '+D.five,1220,48,t,1.4,400)}],
+[3.5,1,t=>{T('Рекорд за день',520,54,t);T(D.nice(D.best[0]),610,54,t,.15);N(D.best[1],820,230,t,1);T('видео',980,70,t,.3);
+  T('Чаще всего залипаю:',1220,48,t,1.4,400);T(D.weekday,1330,90,t,1.6)}],
+[3,2,t=>{if(!D.run.ms)return;T('Самый долгий марафон',600,52,t);
+  const m=Math.round(D.run.ms/6e4);T(Math.floor(m/60)+' ч '+m%60+' мин',820,150,t,.3);
+  T(num(D.run.n)+' видео подряд',1000,60,t,.8);
+  T(D.nice(D.run.start)+', старт в '+D.run.start.slice(11,16),1220,46,t,1.4,400)}],
+[3.5,0,t=>{T('Мне поставили',520,60,t);N(D.got,730,200,t,0);T('лайков',900,70,t,.3);
+  if(share>=20)T(share+'% из них собрал ОДИН ролик',1050,46,t,1.3);
+  T('А в списке моих лайков',1270,48,t,1.7,400);T(num(D.liked)+' видео',1380,70,t,1.85)}],
+[3.5,2,t=>{[[D.reposts,'репостов'],[D.dm,'сообщений в личке'],[D.com,'комментариев']]
+  .forEach((r,i)=>{T(num(r[0]),450+i*230,100,t,i*.3);T(r[1],535+i*230,40,t,i*.3+.1,400)});
+  if(D.emoji){T('Мой главный эмодзи',1180,44,t,1.3,400);T(D.emoji[0],1330,170,t,1.5)}
+  if(D.q){T('Искал '+D.q[1]+' раз:',1460,36,t,1.8,400);T('«'+D.q[0]+'»',1530,44,t,1.9)}}],
+[2,0,t=>{T('А у тебя',860,100,t);T('сколько?',1010,140,t,.15)}]
+];}
+let start=performance.now(), busy=false;
 
-function finish(message) {
-  items.forEach((x, i) => x.id = i);
-  status(message);
-  $('result').hidden = !items.length && !Object.keys(stats).length;
-  $('stats').textContent = Object.entries(stats).map(([k, v]) => `${k}: ${v.toLocaleString('ru-RU')}`).join(' · ');
-  filter();
+function frame(now){
+ if(!busy)render(Math.max(0,(now-start)/1000));
+ requestAnimationFrame(frame);
 }
-
-/* список */
-const list = $('list'), H = 84;
-let frame = 0, height = 0;
-const schedule = () => { frame ||= requestAnimationFrame(() => { frame = 0; render(); }); };
-
-const thumb = x => {
-  if (!x.cover) return null;
-  if (!thumbs.has(x.id)) thumbs.set(x.id, x.cover().then(b => URL.createObjectURL(b)).catch(() => ''));
-  return thumbs.get(x.id);
+function render(t){
+ let lt=t%TOTAL, i=0;
+ while(lt>=S[i][0]){lt-=S[i][0];i++}
+ const [dur,th,draw]=S[i], prev=i?S[i-1][1]:th, mix=clamp(lt/.7);
+ if(gl){gl.uniform1f(U.t,t+20);gl.uniform1f(U.a,prev);gl.uniform1f(U.b,th);gl.uniform1f(U.m,mix);
+  gl.drawArrays(gl.TRIANGLES,0,3);x.drawImage(g,0,0,1080,1920);}
+ else{x.fillStyle='#1a0b52';x.fillRect(0,0,1080,1920);}
+ const light=th===1&&mix>.5;
+ ink=light?'#140a3a':'#fff'; glow=light?'#fff':'#10052fee';
+ if(!light){const v=x.createRadialGradient(540,900,100,540,900,1000);
+  v.addColorStop(0,th===2?'#08041acc':'#08041a77');v.addColorStop(1,'#08041a22');x.fillStyle=v;x.fillRect(0,0,1080,1920);}
+ x.save(); x.globalAlpha=clamp((dur-lt)/.25); draw(lt);
+ x.restore();
+ // переход: световой блик
+ if(i&&lt<.5){const y=lt/.5*2600-350,f=x.createLinearGradient(0,y-300,0,y+300);
+  f.addColorStop(0,'#fff0');f.addColorStop(.5,'rgba(220,210,255,.55)');f.addColorStop(1,'#fff0');
+  x.fillStyle=f;x.fillRect(0,0,1080,1920);}
+}
+const restart=()=>start=performance.now();
+play.onclick=restart;
+hide.onclick=e=>{e.stopPropagation();document.body.classList.add('clean');start=performance.now()+1000};
+out.onclick=()=>document.body.classList.remove('clean');
+// Покадровый рендер: каждый кадр считается отдельно, поэтому лагов в ролике нет
+async function exportMp4(){
+ const W=1080,H=1920,FPS=30;
+ if(!window.VideoEncoder||!window.Mp4Muxer)throw Error('нужен свежий Chrome, Edge или Safari');
+ let cfg;
+ for(const codec of ['avc1.640028','avc1.4d0028','avc1.420028']){
+  const c={codec,width:W,height:H,bitrate:10e6,framerate:FPS};
+  if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}
+ }
+ if(!cfg)throw Error('этот браузер не умеет кодировать MP4, открой в Chrome');
+ const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},fastStart:'in-memory'});
+ let fail;
+ const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>fail=e});
+ enc.configure(cfg);
+ const frames=Math.round(TOTAL*FPS);
+ for(let n=0;n<frames;n++){
+  if(fail)throw fail;
+  render(n/FPS);
+  const f=new VideoFrame(out,{timestamp:Math.round(n*1e6/FPS),duration:Math.round(1e6/FPS)});
+  enc.encode(f,{keyFrame:n%60===0}); f.close();
+  while(enc.encodeQueueSize>4&&!fail)await new Promise(r=>setTimeout(r,5));
+  if(n%10===0){rec.textContent='Рендер '+Math.round(n/frames*100)+'%';await new Promise(r=>setTimeout(r))}
+ }
+ await enc.flush(); enc.close(); muxer.finalize();
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([muxer.target.buffer],{type:'video/mp4'}));
+ a.download='tiktok_stats.mp4'; a.click();
+}
+rec.onclick=async()=>{
+ busy=true; for(const b of [play,hide,rec])b.disabled=true;
+ try{await exportMp4();rec.textContent='Скачать MP4'}
+ catch(e){rec.textContent='Скачать MP4';alert('Не получилось: '+e.message)}
+ busy=false; for(const b of [play,hide,rec])b.disabled=false; restart();
 };
-
-function row(x, index) {
-  const check = el('input', { type: 'checkbox', checked: selected.has(x.id), ariaLabel: 'Выбрать' });
-  check.onchange = () => check.checked ? selected.add(x.id) : selected.delete(x.id);
-  let pic = el('span', { className: 'ico', textContent: x.kind === 'photo' ? '🖼' : '🎬' });
-  const src = thumb(x);
-  if (src) { const img = el('img', { width: 52, height: 70, alt: '', decoding: 'async' }); src.then(u => u && (img.src = u)); pic = img; }
-  const meta = [x.date.slice(0, 16), x.duration && x.duration + ' с', x.size && mb(x.size), x.kind === 'link' && 'ссылка может протухнуть'].filter(Boolean).join(' · ');
-  const action = x.get ? el('button', { textContent: 'Скачать', onclick: () => run(async () => save(await x.get(), x.title)) })
-    : x.url ? el('a', { className: 'btn', textContent: 'Открыть', href: x.url, target: '_blank', rel: 'noopener noreferrer' }) : el('small', { textContent: 'нет файла' });
-  const node = el('div', { className: 'row' }, check, pic, el('div', {}, el('b', { textContent: x.title || 'Без описания' }), el('small', { textContent: meta })), action);
-  node.style.transform = `translateY(${index * H}px)`;
-  return node;
-}
-
-function render() {
-  const from = Math.max(0, Math.floor(list.scrollTop / H) - 3);
-  const to = Math.min(view.length, from + Math.ceil((height || 500) / H) + 6);
-  $('pad').style.height = view.length * H + 'px';
-  $('pad').replaceChildren(...view.slice(from, to).map((x, i) => row(x, from + i)));
-}
-
-function filter() {
-  const q = $('q').value.trim().toLowerCase();
-  view = items.filter(x => (x.title + ' ' + x.date).toLowerCase().includes(q));
-  const videos = items.filter(x => x.kind !== 'photo').length;
-  $('count').textContent = `${videos} видео, ${items.length - videos} фото, ${mb(items.reduce((s, x) => s + x.size, 0))}`;
-  list.scrollTop = 0; schedule();
-}
-
-let debounce;
-$('q').addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(filter, 200); });
-list.addEventListener('scroll', schedule, { passive: true });
-new ResizeObserver(([e]) => { height = e.contentRect.height; schedule(); }).observe(list);
-
-/* экспорт */
-function save(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const a = el('a', { href: url, download: name });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
-
-const pack = chosen => run(async () => {
-  if (!chosen.length) return status('Нечего скачивать.');
-  if (chosen.length === 1 && chosen[0].get) return save(await chosen[0].get(), chosen[0].title);
-  if (!window.zip) throw Error('библиотека ZIP не загрузилась');
-  const out = new zip.ZipWriter(new zip.BlobWriter('application/zip'));
-  const files = chosen.filter(x => x.get), links = chosen.filter(x => !x.get);
-  for (const [i, x] of files.entries()) {
-    status(`Упаковка ${i + 1}/${files.length}`); progress(i / files.length * 100);
-    await out.add(`${i + 1}_${x.title}`, new zip.BlobReader(await x.get()), { level: 0 });
-  }
-  if (links.length) await out.add('links.json', new zip.TextReader(JSON.stringify(links.map(({ date, title, url }) => ({ date, title, url })), null, 2)));
-  save(await out.close(), 'tiktok-export.zip');
-  status(links.length ? 'Готово. Для записей без файлов в архив положен links.json.' : 'Готово.');
-});
-$('all').onclick = () => pack(items);
-$('sel').onclick = () => pack(items.filter(x => selected.has(x.id)));
-
-/* IndexedDB */
-const LIMIT = 200 * 1048576;
-const req = r => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
-const store = async mode => {
-  const open = indexedDB.open('tt-export', 1);
-  open.onupgradeneeded = () => open.result.createObjectStore('s');
-  return (await req(open)).transaction('s', mode).objectStore('s');
+file.onchange=async()=>{
+ const f=file.files[0];if(!f)return;msg.textContent='Считаю…';
+ try{
+  let text;
+  if(/\.zip$/i.test(f.name)){const z=await JSZip.loadAsync(f);const j=Object.values(z.files).find(e=>/\.json$/i.test(e.name));
+   if(!j)throw Error('В архиве нет JSON. Запроси выгрузку в формате JSON.');text=await j.async('string')}
+  else text=await f.text();
+  const D=stats(JSON.parse(text),tz.value,showQ.checked);
+  S=scenes(D);TOTAL=S.reduce((a,c)=>a+c[0],0);
+  await document.fonts.load('800 50px Unbounded','Ая1').catch(()=>{});
+  load.hidden=true;ui.hidden=false;restart();requestAnimationFrame(frame);
+ }catch(e){msg.textContent='Не получилось: '+e.message}
 };
-
-$('save').onclick = () => run(async () => {
-  let total = 0, skipped = 0;
-  const saved = [];
-  for (const [i, x] of items.entries()) {
-    const { get, cover, id, ...data } = x;
-    if (get && total + x.size <= LIMIT) { data.blob = await get(); total += x.size; }
-    else if (get) skipped++;
-    saved.push(data);
-    if (i % 20 === 0) { progress(i / items.length * 100); await yieldMain(); }
-  }
-  await req((await store('readwrite')).put({ saved, stats }, 'last'));
-  status(`Сохранено до стирания сессии Focus.${skipped ? ` Не влезло в 200 МБ: ${skipped}.` : ''}`);
-});
-
-$('restore').onclick = () => run(async () => {
-  const session = await req((await store('readonly')).get('last'));
-  await reset();
-  stats = session.stats;
-  items = session.saved.map(({ blob, ...x }) => {
-    if (!blob) return x;
-    const get = async () => blob;
-    return { ...x, get, cover: x.kind === 'photo' ? get : undefined };
-  });
-  finish('Сессия восстановлена.');
-});
-
-$('clear').onclick = () => run(async () => {
-  await reset();
-  $('result').hidden = true; $('restore').hidden = true;
-  try { await req((await store('readwrite')).clear()); status('Очищено.'); }
-  catch { status('Очищено из памяти.'); }
-});
-
-(window.requestIdleCallback ?? (cb => setTimeout(cb, 1)))(async () => {
-  try { $('restore').hidden = !await req((await store('readonly')).count()); }
-  catch { status('IndexedDB недоступна: данные только в памяти вкладки.'); }
-});
-
-/* ввод */
-for (const id of ['files', 'dir']) $(id).onchange = e => { load([...e.target.files]); e.target.value = ''; };
-const drop = $('drop');
-addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', e => e.preventDefault());
-drop.addEventListener('dragover', () => drop.classList.add('over'));
-drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { drop.classList.remove('over'); load([...e.dataTransfer.files]); });
-</script>
-</body>
-</html>
+</script></body></html>
